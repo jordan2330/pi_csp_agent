@@ -152,4 +152,7 @@ async function nextPage(page) {
   const maxDate = rows.reduce((m, r) => (r.date > m ? r.date : m), prev.last_date || '');
   fs.writeFileSync(CURSOR_FILE, JSON.stringify({ ...cursor, cde: { last_date: maxDate, updated_at: new Date().toISOString() } }, null, 1));
   log(`\n✅ 已写入 ${path.relative(WS, OUT_FILE)}（累计 ${Object.keys(store.rows).length} 行）| 游标推进到 ${maxDate}`);
+
+  // CDP 连接让事件循环保持存活：不显式退出会挂到 run.js 的 30 分钟步骤超时（与 enrich-phase-cdt.js 同因）
+  process.exit(0);
 })().catch(e => { console.error('❌', e.message); process.exit(1); });
