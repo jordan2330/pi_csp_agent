@@ -11,6 +11,7 @@ pi-home/
 docs/superpowers/
 test/
 !scenarios/pipeline/test/
+!scenarios/preclinical/test/
 /20260616_*.md
 /CSP.md
 /config/fda_nitrosamines.json

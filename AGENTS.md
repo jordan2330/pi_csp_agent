@@ -57,7 +57,7 @@ This is a Pi Coding Agent project for CSP (Aptar active packaging) sales lead di
 - browser.js uses "script mode" (JSON step file) for multi-step browser interactions — each invocation is a separate process, so page state cannot persist across calls
 - Pipeline 核心逻辑在 `scripts/run-pipeline.js` 中，通过 `scenario.json` + `enrich.js` 实现场景无关化
 - Incremental detection: CT.gov 用 NCT ID 集合对比检测新增；CDT 用 `last_cdt_regno` 游标增量搜索，遇到旧数据自动停止翻页
-- FDA data is auto-refreshed each run (page updated quarterly by FDA)
+- FDA 列表不自动刷新：运行超 90 天会提醒，刷新靠人工跑 `node scripts/fda-refresh.js`（FDA 页面季度更新）
 - 本地运行（WSL Ubuntu 22），不使用容器；仓库根目录即工作目录，脚本路径一律用 `__dirname` 推导或相对路径，禁止硬编码绝对路径
 - 浏览器采集依赖 Windows 侧真实 Chrome：由 `scripts/launch-chrome.sh` 启动专用 profile（CDP 端口 9223），WSL 需 mirrored 网络模式（`.wslconfig`: `networkingMode=mirrored`）；`BROWSER_ENDPOINT` 可覆盖默认端点
 - 法规分类富化（Phase 2c）主源为 CDE、无需 Key（博查已停用）；如需重启博查需 `BOCHA_API_KEY`（或 `~/.pi/web-search.json` 的 bochaApiKey）；预算与开关见 `config/nmpa-search.json`

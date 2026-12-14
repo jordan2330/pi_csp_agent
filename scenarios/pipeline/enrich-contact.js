@@ -88,7 +88,7 @@ function classify(proto) {
   log(`\n完成 ${done} 个 NCT，错误 ${errors} | D7 分布 ${JSON.stringify(dist)}`);
 
   store.contact_updated_at = new Date().toISOString();
-  fs.writeFileSync(FILE, JSON.stringify(store, null, 1));
+  require('./scope').atomicWrite(FILE, store);
 
   const scoring = require('./scoring');
   const scored = Object.values(store.rows).map(r => ({ ...r, ...scoring.score({ drugName: r.drugName, company: r.company, regClass: r.regClass, phase: r.phase || '', regNo: r.regNo, d7: r.d7 }, { mode: 'full' }) }));

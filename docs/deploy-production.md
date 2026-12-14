@@ -186,8 +186,8 @@ node scripts/wecom-sync.js checkip     # 报 60020 时会告诉你该加哪个 I
 ### 5.1 主表「CSP商机跟踪」
 
 ```bash
-node scripts/wecom-sync.js init     # 建文档 + 38 字段
-node scripts/wecom-sync.js status   # 期望：字段 37~38 / 记录 0
+node scripts/wecom-sync.js init     # 建文档 + 37 字段
+node scripts/wecom-sync.js status   # 期望：字段 37 / 记录 0
 ```
 
 建好后：**在企微里把销售加为可编辑协作者**，并把链接发给销售（他们收藏这一个链接即可）。

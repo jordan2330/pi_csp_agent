@@ -434,7 +434,7 @@ async function enrichProducts(productNames, opts = {}) {
       await sleep(lo + Math.random() * (hi - lo));
     }
   } finally {
-    if (!opts.page) { try { await context.close(); } catch (_) {} }
+    if (!opts.page) { try { await context.close(); } catch {} try { await browser.close(); } catch {} }   // CDP 连接不关会让进程挂起（与 sources-cde/enrich-phase-cdt 同因）
   }
   saveCache(cache);
   return { queried, skippedBudget, failed };

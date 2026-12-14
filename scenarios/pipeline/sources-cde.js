@@ -131,7 +131,14 @@ async function nextPage(page) {
 
   // ── 合并落盘 ──
   fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
-  const store = (() => { try { return JSON.parse(fs.readFileSync(OUT_FILE, 'utf8')); } catch { return { rows: {} }; } })();
+  const store = (() => {
+    try { return JSON.parse(fs.readFileSync(OUT_FILE, 'utf8')); }
+    catch (e) {
+      if (e.code === 'ENOENT') return { rows: {} };   // 首跑无账本
+      console.error(`❌ ${path.relative(WS, OUT_FILE)} 损坏（${e.message}）——拒绝以空账本继续，否则本次写盘会覆盖全部历史`);
+      process.exit(1);
+    }
+  })();
   store.rows = store.rows || {};
   for (const r of rows) {
     const k = `${r.company}|${r.drugName}`;
@@ -147,10 +154,10 @@ async function nextPage(page) {
     };
   }
   store.updated_at = TODAY;
-  fs.writeFileSync(OUT_FILE, JSON.stringify(store, null, 1));
+  scope.atomicWrite(OUT_FILE, store);
 
   const maxDate = rows.reduce((m, r) => (r.date > m ? r.date : m), prev.last_date || '');
-  fs.writeFileSync(CURSOR_FILE, JSON.stringify({ ...cursor, cde: { last_date: maxDate, updated_at: new Date().toISOString() } }, null, 1));
+  scope.atomicWrite(CURSOR_FILE, { ...cursor, cde: { last_date: maxDate, updated_at: new Date().toISOString() } });
   log(`\n✅ 已写入 ${path.relative(WS, OUT_FILE)}（累计 ${Object.keys(store.rows).length} 行）| 游标推进到 ${maxDate}`);
 
   // CDP 连接让事件循环保持存活：不显式退出会挂到 run.js 的 30 分钟步骤超时（与 enrich-phase-cdt.js 同因）

@@ -51,7 +51,7 @@ const rankOf = (phaseText) => {
 const phaseLabel = (r) => (r === 3 ? 'III期' : r === 2 ? 'II期' : r === 1 ? 'I期' : '');
 
 // 公司名归一一律复用 scope.js（避免第三套语义分叉：曾因括号规则不一致误并）
-const { normalize: scopeNormalize, stripRemarkParen } = require('./scope');
+const { normalize: scopeNormalize, stripRemarkParen, atomicWrite } = require('./scope');
 const strip = (s) => scopeNormalize(stripRemarkParen(s));
 const overlap = (a, b) => {
   const x = strip(a), y = strip(b);
@@ -142,8 +142,8 @@ const overlap = (a, b) => {
 
   // 自检：写了期次的行必须有来源；rank 与标签必须一致
   const bad = Object.entries(store.rows).filter(([, x]) => (x.phase && !x.phase_src) || (x.phase && phaseLabel(x.phase_rank) !== x.phase));
-  if (bad.length) console.error(`❌ 自检失败：${bad.length} 行期次无来源或标签不一致，例 ${bad[0][0]}`);
-  else log('✅ 自检通过：有期次的行都有来源，标签与 rank 一致');
+  if (bad.length) { console.error(`❌ 自检失败：${bad.length} 行期次无来源或标签不一致，例 ${bad[0][0]}`); process.exit(1); }
+  log('✅ 自检通过：有期次的行都有来源，标签与 rank 一致');
 
   // 浏览器 CDP 连接会让事件循环保持存活：不显式退出，进程会挂到调用方的步骤超时（实测白等 30 分钟）
   process.exit(0);
@@ -151,5 +151,5 @@ const overlap = (a, b) => {
 
 function save(store) {
   store.phase_updated_at = new Date().toISOString();
-  fs.writeFileSync(FILE, JSON.stringify(store, null, 1));
+  atomicWrite(FILE, store);
 }

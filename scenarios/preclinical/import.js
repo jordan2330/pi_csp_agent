@@ -23,24 +23,26 @@ const has = (f) => process.argv.includes(f);
 const files = process.argv.reduce((a, v, i, arr) => (v === '--file' ? [...a, arr[i + 1]] : a), []);
 const DRY = has('--dry-run');
 
-const TYPES = ['license_out', 'license_in', 'financing', 'milestone', 'partnership', 'other'];
-// 调研侧口语可能写 cooperation/bd —— 统一到采集链的词表（extract.js SYSTEM / sheet.js TYPE_MAP），否则事件键不同源、findSame 合并不上
-const ALIAS = { cooperation: 'partnership', bd: 'license_out' };
-const typeOf = (t) => TYPES.includes(t) ? t : (ALIAS[t] || 'other');
+const { typeOf } = require('./lib/events');   // 类型词表唯一来源（与采集链同源）
 const PHASES = ['临床前', 'IND', 'I期', 'II期', 'III期', 'NDA/上市'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const USD = 7.2;          // 人民币→美元固定汇率：只用于排序/展示，原文永远保留
 
-/** "最高12亿美元" → 1200；"3亿元人民币" → 42；"5000万美元" → 50 */
+/** "最高12亿美元" → 1200；"3亿元人民币" → 42；"5000万美元" → 50。
+ *  复合金额（首付+里程碑+合计）取第一个会错（荣昌 RC148 曾把 56 亿记成 6.5 亿）→ 多个不同金额一律返回 null，宁可空。 */
 function toUsdM(raw) {
   const s = String(raw || '').replace(/[,，]/g, '');
-  const m = s.match(/([\d.]+)\s*(亿|百万|万)?\s*(美元|美金|人民币|RMB|元)/);
-  if (!m) return null;
-  let n = parseFloat(m[1]);
-  if (!Number.isFinite(n)) return null;
-  if (m[2] === '亿') n *= 100; else if (m[2] === '万') n /= 100;
-  if (!/美元|美金|USD/i.test(m[3])) n /= USD;      // 注意「美元」里也含「元」：先判美元，再当人民币
-  return n > 0 && n < 200000 ? Math.round(n * 10) / 10 : null;
+  const re = /([\d.]+)\s*(亿|百万|万)?\s*(美元|美金|人民币|RMB|元)/g;
+  const vals = new Set();
+  let m;
+  while ((m = re.exec(s))) {
+    let n = parseFloat(m[1]);
+    if (!Number.isFinite(n)) continue;
+    if (m[2] === '亿') n *= 100; else if (m[2] === '万') n /= 100;
+    if (!/美元|美金|USD/i.test(m[3])) n /= USD;      // 「美元」里也含「元」：先判美元，再当人民币
+    if (n > 0 && n < 200000) vals.add(Math.round(n * 10) / 10);
+  }
+  return vals.size === 1 ? [...vals][0] : null;   // 0 个=未披露；≥2 个=复合金额，不猜
 }
 
 const UA = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0 Safari/537.36', 'accept-language': 'zh-CN,zh;q=0.9' };

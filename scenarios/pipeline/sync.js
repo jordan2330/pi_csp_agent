@@ -60,7 +60,7 @@ async function main() {
   const mergedN = Object.keys(store.rows || {}).length - Object.keys(rowsById).length;
   if (mergedN > 0) {
     log(`账本同资产异写合并 ${mergedN} 条${DO_DEDUPE ? '（--dedupe：已落盘）' : '（仅内存，--dedupe 可落盘修复）'}`);
-    if (DO_DEDUPE) { store.rows = rowsById; fs.writeFileSync(FILE, JSON.stringify(store, null, 1)); }
+    if (DO_DEDUPE) { store.rows = rowsById; require('./scope').atomicWrite(FILE, store); }
   }
   const all = Object.values(rowsById);
   const scored = all.map(r => {

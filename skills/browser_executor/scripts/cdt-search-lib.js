@@ -19,9 +19,7 @@ const THROTTLE_DEFAULTS = {
   delay_page_turn_ms: [2000, 3000],
   delay_after_page_load_ms: [2000, 3000],
   delay_detail_page_ms: [2000, 3000],
-  delay_after_detail_load_ms: [2000, 3000],
-  retry_429_base_ms: 15000,
-  retry_429_max_ms: 90000
+  delay_after_detail_load_ms: [2000, 3000]
 };
 
 function loadThrottle() {

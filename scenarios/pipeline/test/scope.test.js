@@ -6,7 +6,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert');
-const { inScope, normalize, companyKey, loadAliases } = require('../scope');
+const { inScope, normalize, companyKey } = require('../scope');
 
 const base = { drugType: '化药', applyType: '新药', regClass: '1类', company: '江苏恒瑞医药股份有限公司' };
 
@@ -49,8 +49,8 @@ test('normalize：只剥 (中国)/(China) 括号，全半角与空白一并归�
   assert.equal(normalize('某某医药（上海）有限公司'), '某某医药上海');
 });
 
-test('别名表为空时 companyKey 退化为机械归一', () => {
-  const { aliases } = loadAliases();
-  assert.deepEqual(Object.keys(aliases), [], `config/company-aliases.json 当前应无别名，实得 ${JSON.stringify(aliases)}`);
-  assert.equal(companyKey('某某药业有限公司'), normalize('某某药业有限公司'));
+test('不在别名表的公司名 companyKey 退化为机械归一', () => {
+  // 不假设别名表为空（销售随时会填）：取一个不可能被当作别名键的名字验证退化路径
+  const name = '测试用虚构药业有限公司ZZZ';
+  assert.equal(companyKey(name), normalize(name));
 });

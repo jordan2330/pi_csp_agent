@@ -115,7 +115,7 @@ const phaseLabel = (r) => r === 3 ? 'III期' : r === 2 ? 'II期' : r === 1 ? 'I�
   log(`\n查询完成：${done} 个代号，命中期次 ${hit}（${(100 * hit / Math.max(1, done)).toFixed(0)}%），错误 ${errors}`);
 
   store.phase_updated_at = new Date().toISOString();
-  fs.writeFileSync(FILE, JSON.stringify(store, null, 1));
+  require('./scope').atomicWrite(FILE, store);
 
   // 挂完期次再看档位
   const scoring = require('./scoring');

@@ -7,7 +7,6 @@ const PUNCT = /[\s\u3000，。、；：？！“”‘’（）()《》【】\[\
 function normTitle(t) {
   return String(t || '').replace(/\s+[-–—]\s+[^-–—]{2,20}$/, '').replace(PUNCT, '').toLowerCase();
 }
-const normText = s => String(s || '').replace(/\s+/g, '');
 
 // 必须是医药管线语境，否则「雾化器独家首发」「脑机接口融资」这类会被混进来
 const PHARMA = /(新药|创新药|药物|药品|抗体|双抗|ADC|抑制剂|激动剂|疫苗|制剂|适应症|靶点|受体|激酶|CRO|CDMO|临床|IND|管线|PCC)/;
@@ -43,4 +42,4 @@ function candidates(items, keywords, { minScore = 4 } = {}) {
   return [...byTitle.values()].sort((a, b) => b.score - a.score || String(b.published).localeCompare(String(a.published)));
 }
 
-module.exports = { normTitle, normText, score, candidates };
+module.exports = { normTitle, score, candidates };

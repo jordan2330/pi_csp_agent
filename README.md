@@ -43,7 +43,7 @@ node scripts/wecom-sync.js reorder    # 只有改了字段/顺序才跑（破坏
 - **WSL2 (Ubuntu 22.04)** + **Windows 11 22H2+**（mirrored 网络模式的要求）
 - **Node.js 20+**（当前开发环境 v24）
 - **Windows 侧 Google Chrome**：CDT 反爬（瑞数动态安全）必须用真实浏览器，headless 会被拦截
-- **DashScope API Key**（**仅 pi 交互/开发需要；生产定时任务不需要**）：在 [阿里云百炼](https://bailian.console.aliyun.com/) 创建，模型包括 qwen3.7-max、deepseek-v4-pro、glm-5.2、kimi-k2.6 等
+- **DashScope API Key**（管线交易场景的 LLM 抽取需要；模型名在 `scenarios/preclinical/config.json`）：在 [阿里云百炼](https://bailian.console.aliyun.com/) 创建。pi 自身走 token plan，不依赖此 Key
 - **企微自建应用（交付物需要，管理员权限）**：① 企业ID + 应用 Secret；② 管理后台「协作 → 文档 → API」把应用加入可调用列表；③ 应用详情页「企业可信IP」加入运行机出口 IPv4（出口 IP 变了报 60020，跑 `node scripts/wecom-sync.js checkip` 查新 IP 加白名单）
 - **网络**：需能访问 `dashscope.aliyuncs.com`、`fda.gov`、`chinadrugtrials.org.cn`、`clinicaltrials.gov`、`qyapi.weixin.qq.com`
 - **一次性配置**：`C:\Users\<你>\.wslconfig` 加入 `networkingMode=mirrored`，然后 `wsl --shutdown` 重启（让 WSL 能访问 Windows 的 `127.0.0.1:9223`）
@@ -74,8 +74,7 @@ node scripts/wecom-sync.js init            # 创建智能表格（首次部署�
 # 换机/接入已有表见下方「多机部署」—— 绝不能在已有表的机器外盲跑 init
 
 # 6. 启动 Pi
-pi                                        # 交互模式
-/model qwen3.7-max                        # 选择模型
+pi                                        # 交互模式（模型走 token plan，无需 /model 指定）
 /lead-scan nitrosamine                    # 启动商机发掘（首跑为全量，约 3-4 小时）
 ```
 
@@ -154,7 +153,6 @@ pipeline 整条链路（CT.gov REST → CDT 浏览器采集 → CDE 富化 → �
 
 ```bash
 pi
-/model qwen3.7-max
 /lead-scan nitrosamine
 ```
 
@@ -172,7 +170,6 @@ pi
 ```
 
 进入 Pi TUI 后可以：
-- `/model qwen3.7-max` — 切换模型
 - `/lead-scan nitrosamine` — 执行完整 pipeline
 - 随时按 `Enter` 发送 steering 消息干预 Agent 行为
 - 瑞数质询在真浏览器下自动通过；如遇验证码，可在 Chrome 窗口手动处理后让 Agent 继续
@@ -187,7 +184,7 @@ node scripts/wecom-sync.js feedback # 销售反馈账本摘要
 # 运行快照 — 每次运行的完整数据，用于增量对比
 ls output/runs/
 
-# FDA 缓存 — 每次运行自动刷新
+# FDA 缓存 — 超 90 天运行时会提醒，刷新靠人工跑 node scripts/fda-refresh.js
 cat config/fda_nitrosamines.json | python3 -m json.tool | head -20
 ```
 
@@ -275,11 +272,9 @@ cp output/history/pipeline-cde.json output/history/pipeline-cde.bak-$(date +%F).
 
 定时见 `docs/cron.md`（三条 cron 的唯一出处）：
 
-```cron
-10 7 * * *  cd $HOME/agents/pi_csp_agent && flock -n /tmp/csp-chrome.lock node scenarios/pipeline/run.js >> output/cron-pipeline.log 2>&1
-```
+定时任务的完整 crontab（PATH / Chrome 预热 / flock 互斥 / 验收）唯一出处是 **`docs/cron.md`**，不在此重复。
 
-> 状态：目前只在 **dev 表**验证过，**生产表尚未建立**；口径细节（`config/pipeline-scope.json` / 评分卡 / 里程碑）见 `scenarios/pipeline/SKILL.md`、`PLAN.md`。
+> 状态：生产表已建立（「CSP管线商机」文档下「临床阶段管线」+「管线交易信息」两张子表）；口径细节见 `scenarios/pipeline/SKILL.md`。
 
 ## 扩展功能
 
@@ -295,7 +290,7 @@ cp output/history/pipeline-cde.json output/history/pipeline-cde.bak-$(date +%F).
 | 单 worker 较慢 | CDT 反爬下采用单线程低频（`CDT_WORKER_COUNT = 1`） | 全量约 3-4 小时；增量通常几十分钟 |
 | 网站反爬 | chinadrugtrials 启用瑞数动态安全：JS 质询 + 指纹检测 | 真浏览器 + 不注入伪造指纹 + 低频；如遇临时限流，等一段时间再跑 |
 | CSS 选择器失效 | 网站改版导致选择器不匹配 | SKILL.md 选择器已于 2026-07-12 实测验证；如失效先用 screenshot 模式分析 |
-| FDA 季度更新 | FDA 页面每季度更新一次 | Agent 每次运行自动刷新，无需手动干预 |
+| FDA 季度更新 | FDA 页面每季度更新一次 | 运行超 90 天会提醒；人工跑 `node scripts/fda-refresh.js`（自带安全阀与备份） |
 
 ## 故障排除
 

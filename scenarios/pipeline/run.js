@@ -26,7 +26,7 @@ const log = (...a) => console.log(...a);
 // 采集侧透传参数（只传用户显式给了的）
 const collectArgs = ['--from', '--start-page', '--max-pages', '--lookback-days'].flatMap((f) => (val(f) ? [f, val(f)] : []));
 const enrichArgs = has('--recheck') ? ['--recheck'] : [];
-const syncArgs = [has('--dry-run') ? '--dry-run' : null, val('--tiers') ? `--tiers=${val('--tiers')}` : null].filter(Boolean);
+const syncArgs = [has('--dry-run') ? '--dry-run' : null, ...(val('--tiers') ? ['--tiers', val('--tiers')] : [])].filter(Boolean);   // sync.js 用空格分隔解析，--tiers=A 会被忽略
 // 无人值守也要有墙钟上限：单步卡住(CT.gov 限流、浏览器白屏)不能拖整晚
 const STEP_TIMEOUT_MS = Number(process.env.PIPE_STEP_TIMEOUT_MIN || 30) * 60000;
 

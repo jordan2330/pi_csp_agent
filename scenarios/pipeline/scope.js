@@ -24,7 +24,15 @@ const ALIAS_FILE = path.join(WS, 'config', 'company-aliases.json');
 
 function loadScope() {
   try { return JSON.parse(fs.readFileSync(path.join(WS, 'config', 'pipeline-scope.json'), 'utf8')); }
-  catch { return { drug_type: '化药', apply_type: ['新药', '进口'], reg_class: ['1', '2.x'], exclude_import: false }; }
+  catch { return { drug_type: '化药', apply_type: ['新药'], reg_class: ['1'], exclude_import: true }; }   // 回退须与当前口径一致，缺配置时不能悄悄放宽
+}
+
+/** 原子写：先写 tmp 再 rename，进程被杀/磁盘满只会剩 .tmp，账本本体不会半截（run.js 30 分钟超时会在写途中杀进程） */
+function atomicWrite(file, obj) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 1));
+  fs.renameSync(tmp, file);
 }
 const IN_SCOPE_TYPE = '化药';
 const APPLY = new Set(['新药', '进口']);
@@ -112,7 +120,7 @@ function applyToStore(store) {
   return { before: Object.keys(kept).length, dropped: dropped.length, merged: merged.length, mergedPairs: merged.slice(0, 10), stripped };
 }
 
-module.exports = { inScope, normalize, stripRemarkParen, companyKey, loadAliases, applyToStore };
+module.exports = { inScope, normalize, stripRemarkParen, companyKey, loadAliases, applyToStore, atomicWrite };
 
 if (require.main === module) {
   const assert = require('assert');
@@ -171,6 +179,6 @@ if (require.main === module) {
     apply_type: eff.apply_type || [...APPLY], exclude_import: !!eff.exclude_import,
     applied_at: new Date().toISOString()
   };
-  fs.writeFileSync(STORE, JSON.stringify(store, null, 1));
+  atomicWrite(STORE, store);
   console.log(`✅ 已写入 ${path.relative(WS, STORE)}`);
 }

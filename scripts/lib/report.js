@@ -19,28 +19,8 @@ const { resolveDosageForm, isOralSolid, isEnterprise, dosageFormGroup } = requir
 const WS = path.resolve(__dirname, '..', '..'); // 仓库根目录（本地运行，非容器 /workspace）
 
 // ── Helpers ──
-function truncate(s, max) {
-  if (!s) return '-';
-  return s.length > max ? s.substring(0, max - 1) + '…' : s;
-}
-
-function formatContact(t) {
-  const parts = [];
-  if (t.contactName) parts.push(t.contactName);
-  if (t.contactPhone) parts.push(t.contactPhone);
-  if (t.contactEmail) parts.push(t.contactEmail);
-  const full = parts.join(' / ');
-  return full.length > 80 ? full.substring(0, 79) + '…' : full;
-}
-
 function hasContact(t) {
   return !!(t.contactName || t.contactPhone || t.contactEmail);
-}
-
-function formBadge(form) {
-  if (!form) return '-';
-  if (isOralSolid(form)) return `**${form}**`;
-  return form;
 }
 
 function parseDate(d) {
@@ -48,29 +28,6 @@ function parseDate(d) {
   const normalized = d.length === 7 ? d + '-01' : d;
   const parsed = new Date(normalized);
   return isNaN(parsed.getTime()) ? null : parsed;
-}
-
-// ── Phase ordering (CDT 中文 + CT.gov 英文) ──
-const phaseOrder = {
-  'III期': 0, 'IV期': 1, 'II期': 2, 'I期': 3, '其他-BE': 4, '其它': 5,
-  'PHASE3': 0, 'PHASE4': 1, 'PHASE2': 2, 'PHASE2/PHASE3': 2,
-  'PHASE1': 3, 'PHASE1/PHASE2': 3, 'EARLY_PHASE1': 4,
-  'NA': 5, 'N/A': 5
-};
-
-function sortTrialsCDTFirst(trials) {
-  return [...trials].sort((a, b) => {
-    const aCDT = a.source === 'CDT' ? 0 : 1;
-    const bCDT = b.source === 'CDT' ? 0 : 1;
-    if (aCDT !== bCDT) return aCDT - bCDT;
-    return (phaseOrder[a.phase] ?? 5) - (phaseOrder[b.phase] ?? 5);
-  });
-}
-
-// ── Cell renderer ──
-// 转义 | 和换行，防止标题/地址中的特殊字符撑破 Markdown 表格
-function escapeCell(s) {
-  return String(s).replace(/\|/g, '\|').replace(/\r?\n/g, ' ');
 }
 
 function buildLeadModel(snapshot, scenario, isFull) {

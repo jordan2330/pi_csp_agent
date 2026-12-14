@@ -118,6 +118,7 @@ const money = (v) => {
 
 /** 枚举白名单 + 金额合理性 + 原文可回查（金额/摘要都必须能在正文里找到出处） */
 function sanitize(ev, body) {
+  ev.type = require('./events').typeOf(ev.type);   // 类型白名单：与补录/表投影同源，防模型返回 cooperation 之类别名导致键不同源
   for (const [k, list] of Object.entries(ENUM)) {
     if (!list.includes(ev[k])) ev[k] = k === 'territory_scope' || k === 'china_rights' ? 'unknown' : (k === 'therapeutic_area' ? '未知' : '其他');
   }

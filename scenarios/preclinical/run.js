@@ -59,7 +59,10 @@ const log = (...a) => console.log(...a);
   }
   log('\n═══ 抽取（' + cfg.llm.model + '） ═══');
   const year = new Date().getFullYear();
-  const db = events.load(year);
+  // 跨年：192h 窗口在 1 月会覆盖去年底稿子 → 按事件日期年份落账（与 import.js 一致），不能全写当年文件
+  const dbs = {};
+  const dbOf = (y) => (dbs[y] ||= events.load(y));
+  dbOf(year);   // 当年账本预热
   const results = [];
   let next = 0, ok = 0, failed = 0, added = 0, merged = 0;
   async function worker() {
@@ -83,7 +86,7 @@ const log = (...a) => console.log(...a);
         if (ev.ok) {
           ok++;
           if (!DRY) {
-            const r = events.upsert(db, ev);
+            const r = events.upsert(dbOf(Number(ev.date.slice(0, 4))), ev);
             if (r.action === 'added') added++; else merged++;
           }
         } else failed++;
@@ -98,7 +101,7 @@ const log = (...a) => console.log(...a);
   }
   await Promise.all(Array.from({ length: Math.min(cfg.llm.concurrency || 3, cands.length) }, () => worker()));
 
-  if (!DRY) events.save(year, db);
+  if (!DRY) for (const [y, d] of Object.entries(dbs)) events.save(Number(y), d);
   log(`\n抽取完成：有效 ${ok} / 复核 ${failed} | 账本新增 ${added} 合并 ${merged}${DRY ? '（--dry 未落盘）' : ''}`);
 
   // 运行档案：周报要用它报健康度（抓了 0 条 = 源/Key 出问题，必须一眼看出）
