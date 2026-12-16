@@ -40,7 +40,7 @@ const log = (...a) => console.log(...a);
   const sinceMs = Date.now() - SINCE_H * 3600e3;
   const after = new Date(sinceMs + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');   // 北京时间 YYYYMMDD
   const wechat = process.env.WECHAT2RSS_TOKEN
-    ? await fetchWechatQuery(cfg, { after, log }).catch(e => { log(`  ⚠️ query 失败（${e.message}），退回 RSS feed`); return fetchWechat(cfg, log); })
+    ? await fetchWechatQuery(cfg, { after, log })   // 逐号错误已在 rss.js 内部 catch，不会抛出；缺 token 由上面的 env 判断拦住
     : await fetchWechat(cfg, log);
   const items = [
     ...wechat,
@@ -64,11 +64,9 @@ const log = (...a) => console.log(...a);
     process.exit(1);
   }
   log('\n═══ 抽取（' + cfg.llm.model + '） ═══');
-  const year = new Date().getFullYear();
   // 跨年：192h 窗口在 1 月会覆盖去年底稿子 → 按事件日期年份落账（与 import.js 一致），不能全写当年文件
   const dbs = {};
-  const dbOf = (y) => (dbs[y] ||= events.load(y));
-  dbOf(year);   // 当年账本预热
+  const dbOf = (y) => (dbs[y] ||= events.load(y));   // 按需加载，零事件跑不创建空账本
   const results = [];
   let next = 0, ok = 0, failed = 0, added = 0, merged = 0;
   const newKeys = [];   // 本轮新增事件键（B 方案：只在有新增时通知）

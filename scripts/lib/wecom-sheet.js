@@ -77,15 +77,11 @@ const SCHEMA = [
   { field_title: '首次发现', field_type: 'FIELD_TYPE_DATE_TIME', property_date_time: { format: 'yyyy-mm-dd' } },
   { field_title: '窗口状态', field_type: 'FIELD_TYPE_SINGLE_SELECT', property_single_select: { options: [sel('窗口内', 16), sel('已过窗口', 21), sel('已归档', 9)] } },
   { field_title: '来源', field_type: 'FIELD_TYPE_SINGLE_SELECT', property_single_select: { options: [sel('CT.gov', 3), sel('CDT', 5)] } },
-  // ⑥ 系统列（表格自动维护，最右）
-  { field_title: '创建人', field_type: 'FIELD_TYPE_CREATED_USER' },
-  { field_title: '创建时间', field_type: 'FIELD_TYPE_CREATED_TIME', property_created_time: { format: 'yyyy-mm-dd hh:mm' } },
-  { field_title: '最后编辑人', field_type: 'FIELD_TYPE_MODIFIED_USER' },
-  { field_title: '最后编辑时间', field_type: 'FIELD_TYPE_MODIFIED_TIME', property_modified_time: { format: 'yyyy-mm-dd hh:mm' } }
+  // ⑥ 系统列（表格自动维护，最右；三表同源 wecom.js SYSTEM_FIELDS）
+  ...W.SYSTEM_FIELDS
 ];
 const FEEDBACK_TITLES = new Set(['跟进状态', '负责人', '跟进备注', '跟进日期']);
-const SYSTEM_TYPES = new Set(['FIELD_TYPE_CREATED_USER', 'FIELD_TYPE_CREATED_TIME', 'FIELD_TYPE_MODIFIED_USER', 'FIELD_TYPE_MODIFIED_TIME']);
-const DATA_FIELDS = SCHEMA.filter(f => !FEEDBACK_TITLES.has(f.field_title) && !SYSTEM_TYPES.has(f.field_type));
+const DATA_FIELDS = SCHEMA.filter(f => !FEEDBACK_TITLES.has(f.field_title) && !W.SYSTEM_TITLES.has(f.field_title));
 
 const log = (...a) => console.log(...a);
 

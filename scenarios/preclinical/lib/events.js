@@ -65,4 +65,4 @@ function upsert(db, ev) {
   return { action: 'merged', key };
 }
 
-module.exports = { DIR, fileOf, load, save, upsert, findSame, dayNum, codesOf, shareCode, TYPES, typeOf };
+module.exports = { DIR, fileOf, load, save, upsert, findSame, dayNum, codesOf, shareCode, typeOf };

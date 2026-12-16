@@ -164,4 +164,4 @@ if (require.main === module) (async () => {
   console.log(`复核清单：${path.relative(WS, outFile)}`);
 })().catch(e => { console.error('❌', e.message); process.exit(1); });
 
-module.exports = { toUsdM, typeOf };
+module.exports = { toUsdM };

@@ -66,7 +66,7 @@ async function fetchWechat(cfg, log = () => {}) {
 // 逐号查（bid）避免拉进全部订阅号的无关文章；after=YYYYMMDD（该日 0 点之后）。
 async function fetchWechatQuery(cfg, { after, log = () => {} } = {}) {
   const root = String(rssBase(cfg) || '').replace(/\/feed\/?$/, '');
-  const token = process.env.WECHAT2RSS_TOKEN || cfg.rss_token;
+  const token = process.env.WECHAT2RSS_TOKEN;   // 唯一来源（run.js 有 token 才调 query）
   if (!token) throw new Error('缺少 WECHAT2RSS_TOKEN（.env）');
   if (!/^\d{8}$/.test(String(after))) throw new Error(`after 需 YYYYMMDD，实得 ${after}`);
   const out = [];

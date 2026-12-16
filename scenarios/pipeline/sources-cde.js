@@ -130,7 +130,6 @@ async function nextPage(page) {
   if (NO_SAVE) { log('\n(--no-save，未写入任何文件)'); process.exit(0); }
 
   // ── 合并落盘 ──
-  fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
   const store = (() => {
     try { return JSON.parse(fs.readFileSync(OUT_FILE, 'utf8')); }
     catch (e) {

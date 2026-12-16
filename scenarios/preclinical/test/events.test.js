@@ -20,8 +20,11 @@ test('upsert：有资产代号 ±3 天同资产合并为 merged', () => {
   assert.equal(Object.keys(db.events).length, 1);
 });
 
-test('typeOf：cooperation/bd 归一到采集链词表', () => {
+test('typeOf：cooperation/bd 归一到采集链词表，合法值保留，未知落 other', () => {
   assert.equal(events.typeOf('cooperation'), 'partnership');
   assert.equal(events.typeOf('bd'), 'license_out');
+  assert.equal(events.typeOf('partnership'), 'partnership');
+  assert.equal(events.typeOf('license_out'), 'license_out');
   assert.equal(events.typeOf('未知'), 'other');
+  assert.equal(events.typeOf(undefined), 'other');
 });
