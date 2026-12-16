@@ -110,7 +110,7 @@ node scenarios/pipeline/sync.js --dry-run  # 只看会写多少行
 node scenarios/pipeline/sync.js            # 同步 A/B 档（默认）
 ```
 
-- 位置：`scenarios/pipeline/sheet.js`（20 列 SCHEMA + rowValues + scalarOf + 不变量自检 + 反馈拉回）/ `sync.js`（CLI）
+- 位置：`scenarios/pipeline/sheet.js`（24 列 SCHEMA，含系统留痕 4 列 + rowValues + scalarOf + 不变量自检 + 反馈拉回）/ `sync.js`（CLI）
 - 表选择：`WECOM_TABLE=pipeline` → `config/wecom-pipeline.json`（prod）/ `config/wecom-pipeline.dev.json`（dev），与主表配置互不干扰
 - 反馈账本独立：`output/history/feedback-pipeline.json`
 - 表内 = 档位 A/B ∪ 有反馈的行；缩表护栏、字段级合并（反馈 4 列销售独占）与主表同款
