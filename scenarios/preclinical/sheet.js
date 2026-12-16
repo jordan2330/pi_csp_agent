@@ -52,11 +52,12 @@ const SCHEMA = [
   { field_title: '是否已有客户', field_type: 'FIELD_TYPE_SINGLE_SELECT', property_single_select: { options: [sel('是', 11), sel('否', 16), sel('待确认', 20)] } },
   { field_title: '跟进状态', field_type: 'FIELD_TYPE_SINGLE_SELECT', property_single_select: { options: [sel('未跟进', 20), sel('已联系', 12), sel('跟进中', 9), sel('已成交', 11), sel('放弃', 16)] } },
   { field_title: '负责人', field_type: 'FIELD_TYPE_USER' },
-  { field_title: '备注', field_type: 'FIELD_TYPE_TEXT' }
+  { field_title: '备注', field_type: 'FIELD_TYPE_TEXT' },
+  ...W.SYSTEM_FIELDS   // 系统留痕 4 列（企微自动维护，最右）
 ];
 
 const FB = ['是否已有客户', '跟进状态', '负责人', '备注'];
-const DATA = SCHEMA.map(f => f.field_title).filter(t => !FB.includes(t));
+const DATA = SCHEMA.map(f => f.field_title).filter(t => !FB.includes(t) && !W.SYSTEM_TITLES.has(t));
 // 剂型：LLM 抽到就用；抽不到时从资产名/标题里按词表兜底（「HSK47388片」「SIM0725注射液」）
 const FORM_RE = /(注射液|注射剂|冻干粉针|粉针剂|预灌封注射器|输液|片剂|缓释片|控释片|肠溶片|分散片|咀嚼片|口崩片|口溶膜|胶囊|软胶囊|缓释胶囊|肠溶胶囊|颗粒剂|颗粒|散剂|口服溶液|口服液|混悬液|干混悬剂|糖浆|合剂|鼻喷雾剂|喷雾剂|气雾剂|吸入粉雾剂|吸入剂|滴眼液|眼用凝胶|滴鼻液|乳膏|软膏|凝胶剂|贴剂|贴片|栓剂|滴丸|皮下注射|静脉注射)/;
 const dosageForm = (ev) => ev.dosage_form_raw || (String(ev.asset_raw || '').match(FORM_RE) || [])[0] || (String(ev.sources?.[0]?.title || '').match(FORM_RE) || [])[0] || '';

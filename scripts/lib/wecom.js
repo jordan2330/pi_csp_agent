@@ -224,4 +224,13 @@ const webhook = {
   }
 };
 
-module.exports = { api, getToken, cred, loadEnv, readCfg, writeCfg, cfgFile, envOf, guardWrite, targetLine, sheet, webhook, V, plain };
+// 系统留痕 4 列（企微自动维护，不需写值）：三张表共用，放最右。创建时间=行首次入库；最后编辑时间=数据最近一次变化
+const SYSTEM_FIELDS = [
+  { field_title: '创建人', field_type: 'FIELD_TYPE_CREATED_USER' },
+  { field_title: '创建时间', field_type: 'FIELD_TYPE_CREATED_TIME', property_created_time: { format: 'yyyy-mm-dd hh:mm' } },
+  { field_title: '最后编辑人', field_type: 'FIELD_TYPE_MODIFIED_USER' },
+  { field_title: '最后编辑时间', field_type: 'FIELD_TYPE_MODIFIED_TIME', property_modified_time: { format: 'yyyy-mm-dd hh:mm' } }
+];
+const SYSTEM_TITLES = new Set(SYSTEM_FIELDS.map(f => f.field_title));
+
+module.exports = { api, getToken, cred, loadEnv, readCfg, writeCfg, cfgFile, envOf, guardWrite, targetLine, sheet, webhook, V, plain, SYSTEM_FIELDS, SYSTEM_TITLES };

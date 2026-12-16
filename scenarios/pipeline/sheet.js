@@ -49,10 +49,11 @@ const SCHEMA = [
   { field_title: '跟进状态', field_type: 'FIELD_TYPE_SINGLE_SELECT', property_single_select: { options: [sel('待跟进', 16), sel('跟进中', 9), sel('已联系', 12), sel('不感兴趣', 20), sel('已转化', 21)] } },
   { field_title: '负责人', field_type: 'FIELD_TYPE_USER' },
   { field_title: '跟进备注', field_type: 'FIELD_TYPE_TEXT' },
-  { field_title: '跟进日期', field_type: 'FIELD_TYPE_DATE_TIME', property_date_time: { format: 'yyyy-mm-dd' } }
+  { field_title: '跟进日期', field_type: 'FIELD_TYPE_DATE_TIME', property_date_time: { format: 'yyyy-mm-dd' } },
+  ...W.SYSTEM_FIELDS   // 系统留痕 4 列（企微自动维护，最右）
 ];
 const FEEDBACK_TITLES = ['跟进状态', '负责人', '跟进备注', '跟进日期'];
-const DATA_TITLES = SCHEMA.map(f => f.field_title).filter(t => !FEEDBACK_TITLES.includes(t));
+const DATA_TITLES = SCHEMA.map(f => f.field_title).filter(t => !FEEDBACK_TITLES.includes(t) && !W.SYSTEM_TITLES.has(t));
 
 // ── 建表（幂等）──
 async function initTable() {
