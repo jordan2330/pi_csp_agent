@@ -5,6 +5,9 @@ const { htmlToText, stripWechatHeader } = require('./text');
 
 const UA = { 'user-agent': 'pi-csp-agent/1.0 (internal sales-lead research)' };
 
+// rss_base 可被 WECHAT2RSS_BASE 覆盖：开发机走 portproxy 127.0.0.1:18002，生产机无 portproxy 时直指内网服务
+const rssBase = (cfg) => process.env.WECHAT2RSS_BASE || cfg.rss_base;
+
 // 硬编码正则（不用 new RegExp(tag)：避免动态正则带来的 ReDoS 风险）
 const FIELDS = {
   title: /<title[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i,
@@ -49,7 +52,7 @@ async function fetchWechat(cfg, log = () => {}) {
   const out = [];
   for (const [name, id] of Object.entries(cfg.feeds)) {
     try {
-      const items = (await fetchFeed(`${cfg.rss_base}/${id}.xml`)).slice(0, cfg.limits?.max_per_feed || 20);
+      const items = (await fetchFeed(`${rssBase(cfg)}/${id}.xml`)).slice(0, cfg.limits?.max_per_feed || 20);
       out.push(...items.map(it => ({ ...it, source: name })));
       log(`  ${name}: ${items.length} 条`);
     } catch (e) {
@@ -62,7 +65,7 @@ async function fetchWechat(cfg, log = () => {}) {
 // wechat2RSS /api/query：按发布时间查任意区间（突破 RSS 每号 20 条上限），含全文 + 原文链接。
 // 逐号查（bid）避免拉进全部订阅号的无关文章；after=YYYYMMDD（该日 0 点之后）。
 async function fetchWechatQuery(cfg, { after, log = () => {} } = {}) {
-  const root = String(cfg.rss_base || '').replace(/\/feed\/?$/, '');
+  const root = String(rssBase(cfg) || '').replace(/\/feed\/?$/, '');
   const token = process.env.WECHAT2RSS_TOKEN || cfg.rss_token;
   if (!token) throw new Error('缺少 WECHAT2RSS_TOKEN（.env）');
   if (!/^\d{8}$/.test(String(after))) throw new Error(`after 需 YYYYMMDD，实得 ${after}`);
