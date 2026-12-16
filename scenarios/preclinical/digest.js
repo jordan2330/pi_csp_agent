@@ -26,6 +26,7 @@ const { match } = require('./lib/match');
 const DAYS = 7;                                    // 固定一周；要改窗口直接改这行
 const FORCE = process.argv.includes('--send');
 const NO_SEND = process.argv.includes('--no-send');   // weekly --dry 时传，避免发出过期周报
+const NEW_ONLY = process.argv.includes('--new-only'); // B 方案：只在本轮有新增事件时推送，安静日不打扰
 
 const TYPE_CN = { license_out: '授权出海', license_in: '引进', financing: '融资', milestone: '里程碑', partnership: '合作', other: '其他' };
 const money = (m) => (!m ? '' : m >= 1000 ? `${(m / 1000).toFixed(2)} 亿美元` : `${m} 百万美元`);
@@ -50,6 +51,33 @@ function line(e) {
 
   const runsFile = path.join(WS, 'output', 'history', 'preclinical', 'runs.json');
   const runs = (() => { try { return JSON.parse(fs.readFileSync(runsFile, 'utf8')); } catch { return []; } })();
+
+  // B 方案：只看本轮新增（run.js 落在 runs.json 的 new_keys），无新增则静默
+  if (NEW_ONLY) {
+    const last = runs[runs.length - 1] || {};
+    const keys = new Set(last.new_keys || []);
+    if (!keys.size) { console.log('本轮无新增事件，不推送（B 方案）'); return; }
+    const newEvents = all.filter(e => keys.has(e.key));
+    const top = newEvents.slice().sort((a, b) => rank(b) - rank(a) || String(b.date).localeCompare(String(a.date))).slice(0, 8);
+    const inBook = newEvents.filter(e => match(e).hit === '是').length;
+    const url = W.readCfg().url || '';
+    const md = [
+      `**管线交易新增 ${newEvents.length} 条**（${bjDate(Date.now())}）`,
+      `命中已有资产 <font color="warning">${inBook}</font> 条`,
+      '',
+      ...top.map(line),
+      '',
+      `> [打开「管线交易信息」](${url})`,
+      `> 🔁 = 该公司/资产已在「临床阶段管线」里`
+    ].join('\n');
+    console.log(md);
+    if (NO_SEND) { console.log('\n（--no-send，仅打印）'); return; }
+    if (!FORCE && W.envOf() !== 'prod') { console.log(`\n（WECOM_ENV=${W.envOf()}，仅打印不推送；要强推 --send）`); return; }
+    if (!process.env.WECOM_WEBHOOK_KEY) { console.log('\n（未配 WECOM_WEBHOOK_KEY，跳过推送）'); return; }
+    await W.webhook.send(md);
+    console.log('\n✅ 已推送到企微群');
+    return;
+  }
   const recentRuns = runs.filter(r => (r.at || '').slice(0, 10) >= since);
   const st = recentRuns.reduce((m, r) => ({
     raw: m.raw + (r.raw || 0), fresh: m.fresh + (r.fresh || 0),

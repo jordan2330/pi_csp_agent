@@ -59,6 +59,37 @@ async function fetchWechat(cfg, log = () => {}) {
   return out;
 }
 
+// wechat2RSS /api/query：按发布时间查任意区间（突破 RSS 每号 20 条上限），含全文 + 原文链接。
+// 逐号查（bid）避免拉进全部订阅号的无关文章；after=YYYYMMDD（该日 0 点之后）。
+async function fetchWechatQuery(cfg, { after, log = () => {} } = {}) {
+  const root = String(cfg.rss_base || '').replace(/\/feed\/?$/, '');
+  const token = process.env.WECHAT2RSS_TOKEN || cfg.rss_token;
+  if (!token) throw new Error('缺少 WECHAT2RSS_TOKEN（.env）');
+  if (!/^\d{8}$/.test(String(after))) throw new Error(`after 需 YYYYMMDD，实得 ${after}`);
+  const out = [];
+  for (const [name, id] of Object.entries(cfg.feeds)) {
+    try {
+      const url = `${root}/api/query?k=${encodeURIComponent(token)}&bid=${id}&after=${after}&content=1`;
+      const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(30000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const j = await res.json();
+      if (j.err) throw new Error(String(j.err));
+      const items = (j.data || []).map(a => ({
+        title: htmlToText(a.title || ''),
+        text: stripWechatHeader(htmlToText(a.content || a.desc || '')),
+        url: a.link || '',
+        published: a.created && Number.isFinite(Date.parse(a.created)) ? new Date(a.created).toISOString() : null,
+        source: name
+      })).filter(it => it.title);
+      out.push(...items);
+      log(`  ${name}: ${items.length} 条`);
+    } catch (e) {
+      log(`  ⚠️ ${name}: ${e.message}（跳过）`);
+    }
+  }
+  return out;
+}
+
 async function fetchGoogleNews(cfg, log = () => {}) {
   const out = [];
   for (const g of cfg.google_news || []) {
@@ -75,4 +106,4 @@ async function fetchGoogleNews(cfg, log = () => {}) {
   return out;
 }
 
-module.exports = { parseItems, fetchFeed, fetchWechat, fetchGoogleNews };
+module.exports = { parseItems, fetchFeed, fetchWechat, fetchWechatQuery, fetchGoogleNews };

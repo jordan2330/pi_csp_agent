@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const cfg = require('./config.json');
-const { fetchWechat, fetchGoogleNews } = require('./lib/rss');
+const { fetchWechat, fetchWechatQuery, fetchGoogleNews } = require('./lib/rss');
 const { fetchCninfo } = require('./lib/cninfo');
 const { pdfText } = require('./lib/pdf');
 const { candidates } = require('./lib/filter');
@@ -36,12 +36,18 @@ const log = (...a) => console.log(...a);
 
 (async () => {
   log(`═══ 抓取（${Object.keys(cfg.feeds).length} 个公众号 + ${cfg.google_news.length} 组 Google News + ${(cfg.cninfo_queries || []).length} 组 cninfo） ═══`);
+  // 有 token 走 /api/query（按时间查任意区间，突破 RSS 20 条上限）；无 token 退回 RSS feed
+  const sinceMs = Date.now() - SINCE_H * 3600e3;
+  const after = new Date(sinceMs + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');   // 北京时间 YYYYMMDD
+  const wechat = process.env.WECHAT2RSS_TOKEN
+    ? await fetchWechatQuery(cfg, { after, log }).catch(e => { log(`  ⚠️ query 失败（${e.message}），退回 RSS feed`); return fetchWechat(cfg, log); })
+    : await fetchWechat(cfg, log);
   const items = [
-    ...await fetchWechat(cfg, log),
+    ...wechat,
     ...await fetchCninfo(cfg, { hours: SINCE_H, log }),
     ...await fetchGoogleNews(cfg, log)
   ];
-  const since = Date.now() - SINCE_H * 3600e3;
+  const since = sinceMs;
   const fresh = items.filter(it => !it.published || Date.parse(it.published) >= since);
   log(`\n共 ${items.length} 条，${SINCE_H}h 内 ${fresh.length} 条`);
 
@@ -65,6 +71,7 @@ const log = (...a) => console.log(...a);
   dbOf(year);   // 当年账本预热
   const results = [];
   let next = 0, ok = 0, failed = 0, added = 0, merged = 0;
+  const newKeys = [];   // 本轮新增事件键（B 方案：只在有新增时通知）
   async function worker() {
     while (next < cands.length) {
       const it = cands[next++];
@@ -87,7 +94,7 @@ const log = (...a) => console.log(...a);
           ok++;
           if (!DRY) {
             const r = events.upsert(dbOf(Number(ev.date.slice(0, 4))), ev);
-            if (r.action === 'added') added++; else merged++;
+            if (r.action === 'added') { added++; newKeys.push(r.key); } else if (r.action === 'merged') merged++;   // refreshed（同键重跑）不计新增
           }
         } else failed++;
         results.push({ item: it, ev });
@@ -112,7 +119,7 @@ const log = (...a) => console.log(...a);
     runs.push({
       at: new Date().toISOString(), env: require(path.join(WS, 'scripts', 'lib', 'wecom.js')).envOf(),
       raw: items.length, fresh: fresh.length, candidates: cands.length,
-      valid: ok, failed, added, merged
+      valid: ok, failed, added, merged, new_keys: newKeys
     });
     fs.writeFileSync(f, JSON.stringify(runs.slice(-120), null, 1));
   }

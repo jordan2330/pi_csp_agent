@@ -30,14 +30,16 @@ node scenarios/preclinical/sync.js --dry-run
 --recheck              （仅 enrich 类脚本有）重查已抽过的
 ```
 
-周报（推企微群，只 prod 推送；dev 只打印）：
+通知（B 方案：只在本轮有新增事件时推群，安静日不打扰；只 prod 推，dev 只打印）：
 
 ```bash
-node scenarios/preclinical/digest.js            # 最近 7 天
-node scenarios/preclinical/digest.js --days 14 --send   # 强制推送（含 dev，慎用）
+node scenarios/preclinical/digest.js --new-only        # cron 用：读 runs.json 末条 new_keys，无新增则静默
+node scenarios/preclinical/digest.js                   # 手动周报：最近 7 天汇总（含健康度）
+node scenarios/preclinical/digest.js --days 14 --send  # 强制推送（含 dev，慎用）
 ```
 
-周报顶部带健康度（抓取 N / 过闸 M / 事件 K）——抓到 0 条或抽出 0 条会红色告警，用来发现源失效或 Key 失效。
+`weekly.js` 第三步走 `--new-only`：run.js 把本轮新增事件键落在 `runs.json` 的 `new_keys`，有新增才推「管线交易新增 N 条」。
+手动周报顶部带健康度（抓取 N / 过闸 M / 事件 K）——抓 0 条或抽 0 条会红色告警，发现源/Key 失效。
 
 ## 三个 cron 与互斥
 
@@ -50,7 +52,7 @@ node scenarios/preclinical/digest.js --days 14 --send   # 强制推送（含 dev
 
 | 源 | 形态 | 说明 |
 |---|---|---|
-| 公众号（15 个，内网 wechat2RSS，`127.0.0.1:18002`） | 全文 HTML → 纯文本 | 每号只给最近 **20 条** → **这是周频的上限**，月频会漏 |
+| 公众号（14 个，内网 wechat2RSS，`127.0.0.1:18002`） | 全文 HTML → 纯文本 | 有 `WECHAT2RSS_TOKEN` 走 `/api/query?bid&after`（按时间查任意区间，**突破 20 条上限**，含原文链接）；无 token 退回 RSS feed（每号最近 20 条） |
 | cninfo 巨潮公告检索 | 标题 + PDF | 一手法定披露，覆盖沪/深/创/科创/**港股**（`pageColumn=HKZB`）；标题检索很粗，必须过行业过滤 |
 | Google News RSS | 只有标题 | 只做线索发现；feed 内声明"仅个人非商业使用"，不长期囤 |
 
@@ -71,7 +73,7 @@ node scenarios/preclinical/digest.js --days 14 --send   # 强制推送（含 dev
 
 ### 历史补录（`import.js`，不走抓取链）
 
-公众号 RSS 每号只给最近 20 条，**10 个月以前的历史拿不到正文**；网络检索能覆盖，于是留了一条补录通道：
+公众号走 `/api/query` 可按 `after` 查任意历史区间（需 `WECHAT2RSS_TOKEN`）；但**只在公众号发、未被订阅收录**的交易仍拿不到，网络检索能补，于是留了一条补录通道：
 
 ```bash
 node scenarios/preclinical/import.js --file /tmp/research-bd.json [--file b.json] [--dry-run]
@@ -129,4 +131,4 @@ node scenarios/preclinical/import.js --file /tmp/research-bd.json [--file b.json
 
 - 销售反馈不回流账本（nitrosamine/pipeline 都有 `feedback*.json`，这里没有）——等销售真开始填再做
 - 金额/剂型一旦写错改不回来（fill-forward-only），只能人工改表
-- 月度视图：只能靠 cninfo（支持任意日期区间）；公众号受 20 条限制
+- 月度/历史视图：cninfo 支持任意日期区间；公众号有 token 时 `/api/query` 也可按时间回溯（无 token 才受 RSS 20 条限制）

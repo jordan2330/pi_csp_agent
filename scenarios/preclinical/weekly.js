@@ -20,8 +20,8 @@ const dry = has('--dry') ? ['--dry'] : [];
 const steps = [
   { name: '抓取抽取', script: 'run.js', args: ['--since-hours', '192', ...dry], fatal: true },
   { name: '同步子表', script: 'sync.js', args: [...(has('--dry') ? ['--dry-run'] : [])], fatal: true },
-  // --dry 时不让它推群：账本/表都没写，推出去的是过期内容
-  { name: '周报推送', script: 'digest.js', args: [...(has('--dry') ? ['--no-send'] : [])], fatal: false }
+  // B 方案：只在本轮有新增事件时推群（安静日不打扰）；--dry 时不推
+  { name: '新增通知', script: 'digest.js', args: ['--new-only', ...(has('--dry') ? ['--no-send'] : [])], fatal: false }
 ];
 
 (async () => {

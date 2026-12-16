@@ -52,8 +52,9 @@ function upsert(db, ev) {
   const hit = findSame(db.events, ev);
   if (!hit) {
     const key = `EVT|${ev.company_raw}|${ev.asset_raw || '-'}|${ev.type}|${ev.date}`;
-    db.events[key] = { ...ev, key, added_at: new Date().toISOString() };
-    return { action: 'added', key };
+    const isNew = !db.events[key];   // 无资产代号的事件 findSame 不合并，同键重跑是刷新而非新增（B 通知不能误报）
+    db.events[key] = { ...ev, key, added_at: db.events[key]?.added_at || new Date().toISOString() };
+    return { action: isNew ? 'added' : 'refreshed', key };
   }
   const [key, old] = hit;
   for (const f of ['asset_raw', 'phase_raw', 'amount_upfront_raw', 'amount_total_raw', 'territory_raw']) {
